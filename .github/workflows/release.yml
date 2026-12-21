@@ -1,4 +1,4 @@
-name: Release Distribution (Crates.io and WinGet)
+name: Release Distribution (Crates.io)
 
 on:
   release:
@@ -47,31 +47,3 @@ jobs:
             exit 0
           }
           cargo publish --locked
-
-  publish-winget:
-    name: Submit update to microsoft/winget-pkgs
-    runs-on: windows-latest
-    if: ${{ github.event_name == 'workflow_dispatch' || !github.event.release.prerelease }}
-    steps:
-      - name: Check WINGET_TOKEN secret
-        id: check-token
-        shell: pwsh
-        env:
-          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
-        run: |
-          if ([string]::IsNullOrWhiteSpace($env:WINGET_TOKEN)) {
-            Write-Warning "WINGET_TOKEN secret is not configured. Skipping WinGet submission."
-            "configured=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          } else {
-            "configured=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          }
-
-      - name: Publish to WinGet via WinGet Releaser
-        if: steps.check-token.outputs.configured == 'true'
-        uses: vedantmgoyal9/winget-releaser@v2
-        with:
-          identifier: aaron-c-s-ramos.EzThumb
-          installers-regex: 'ezthumb\.exe$'
-          release-tag: ${{ github.event.inputs.tag || github.event.release.tag_name }}
-          token: ${{ secrets.WINGET_TOKEN }}
-          fork-user: aaron-c-s-ramos
